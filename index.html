@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head><script src="jsd-bridge.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SUPERHOT</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    #unity-canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               gap: 14px; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
+    #title { font: 700 34px system-ui, sans-serif; letter-spacing: .3em; color: #fff; }
+    #bar { width: 320px; height: 8px; border: 1px solid #555; border-radius: 4px; overflow: hidden; }
+    #fill { width: 0; height: 100%; background: #e8392d; transition: width .15s linear; }
+    #note { color: #777; font-size: 12px; }
+    #error { max-width: 70vw; color: #ff7a6b; white-space: pre-wrap; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading">
+    <div id="title">SUPERHOT</div>
+    <div id="status">Loading&hellip;</div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="note">about 1 GB the first time</div>
+    <div id="error" hidden></div>
+  </div>
+  <script src="Build/SuperHotWebPort.loader.js"></script>
+  <script src="Build/embedded-resources.js"></script>
+  <script>
+    (function () {
+      var canvas = document.getElementById('unity-canvas');
+      var loading = document.getElementById('loading');
+      var fill = document.getElementById('fill');
+      var status = document.getElementById('status');
+      var error = document.getElementById('error');
+      function here(path) { return new URL(path, document.baseURI).href; }
+      function fail(message) {
+        status.textContent = 'The game could not start.';
+        error.textContent = String(message);
+        error.hidden = false;
+        loading.style.display = 'flex';
+      }
+      if (typeof createUnityInstance !== 'function') { fail('Build/SuperHotWebPort.loader.js did not load.'); return; }
+
+      // embedded-resources.js puts files the build left out of its data into
+      // the file system, so it needs Unity's module before the game starts.
+      // preRun callbacks get no arguments, but the module calls locateFile on
+      // itself first, so that is where we pick it up. It runs before the data
+      // package is unpacked, so /Il2CppData is made here first.
+      var unityModule = null;
+      createUnityInstance(canvas, {
+        dataUrl: here('Build/SuperHotWebPort.data.gz'),
+        frameworkUrl: here('Build/SuperHotWebPort.framework.js.gz'),
+        codeUrl: here('Build/SuperHotWebPort.wasm.gz'),
+        streamingAssetsUrl: here('StreamingAssets'),
+        companyName: 'SUPERHOT Team',
+        productName: 'SUPERHOT',
+        productVersion: '1.0',
+        locateFile: function (name) { unityModule = this; return name === 'build.wasm' ? this.codeUrl : name; },
+        preRun: [function () {
+          if (unityModule && typeof SuperhotEmbeddedResources === 'function') {
+            unityModule.FS_createPath('/', 'Il2CppData', true, true);
+            SuperhotEmbeddedResources(unityModule);
+          }
+        }],
+        showBanner: function (msg, type) { if (type === 'error') fail(msg); else console.warn(msg); }
+      }, function (progress) {
+        fill.style.width = Math.round(progress * 100) + '%';
+        status.textContent = progress < 0.9 ? 'Downloading… ' + Math.round(progress * 100) + '%' : 'Starting…';
+      }).then(function (instance) {
+        window.unityInstance = instance;
+        loading.style.display = 'none';
+        canvas.focus();
+      }).catch(fail);
+    })();
+  </script>
+</body>
+</html>
