@@ -1,0 +1,14 @@
+{
+  "repo": "dahahe1/superhot",
+  "tagPrefix": "s",
+  "sources": [
+    { "github": "teaserlua/SuperHot-WebPort", "ref": "main" }
+  ],
+  "exclude": ["^\\.gitignore$", "^Build/data-manifest\\.json$", "^StreamingAssets/your_video_here\\.txt$"],
+  "join": "^(Build/data-chunks/part)-(\\d{3})\\.bin$",
+  "joinAs": "Build/SuperHotWebPort.data.gz",
+  "gunzip": ["Build/SuperHotWebPort.data.gz", "Build/SuperHotWebPort.framework.js.gz", "Build/SuperHotWebPort.wasm.gz"],
+  "add": { "index.html": "index.html" },
+  "pages": ["index.html"],
+  "home": ["^Build/SuperHotWebPort\\.loader\\.js$", "^Build/embedded-resources\\.js$", "^StreamingAssets/SaveIcon\\.png$", "^StreamingAssets/Events-.*\\.man$"]
+}
